@@ -1,0 +1,6 @@
+stage,shape,max_abs,mean_abs,seconds,pass
+patches,2x49x3072,0.000000e+00,0.000000e+00,0.000,True
+tokens,2x50x768,4.005432e-05,1.289060e-06,0.005,True
+block0,2x50x768,7.063150e-06,3.249983e-07,0.052,True
+last_tokens,2x50x768,4.768372e-05,2.696383e-06,0.598,True
+output,10x512,5.438924e-07,8.311123e-08,3.998,True

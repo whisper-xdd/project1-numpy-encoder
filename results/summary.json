@@ -1,0 +1,82 @@
+{
+  "stages": [
+    {
+      "stage": "patches",
+      "shape": "2x49x3072",
+      "max_abs": 0.0,
+      "mean_abs": 0.0,
+      "seconds": 0.0003175000001647277,
+      "pass": true
+    },
+    {
+      "stage": "tokens",
+      "shape": "2x50x768",
+      "max_abs": 4.00543212890625e-05,
+      "mean_abs": 1.2890596193907793e-06,
+      "seconds": 0.0045639999998456915,
+      "pass": true
+    },
+    {
+      "stage": "block0",
+      "shape": "2x50x768",
+      "max_abs": 7.063150405883789e-06,
+      "mean_abs": 3.249983217301633e-07,
+      "seconds": 0.05161020000014105,
+      "pass": true
+    },
+    {
+      "stage": "last_tokens",
+      "shape": "2x50x768",
+      "max_abs": 4.76837158203125e-05,
+      "mean_abs": 2.696382853173418e-06,
+      "seconds": 0.5984751999999389,
+      "pass": true
+    },
+    {
+      "stage": "output",
+      "shape": "10x512",
+      "max_abs": 5.438923835754395e-07,
+      "mean_abs": 8.311123256277142e-08,
+      "seconds": 3.9978022000000237,
+      "pass": true
+    }
+  ],
+  "batch_of_10_seconds": 4.190363199999865,
+  "seconds_per_image": 0.41903631999998653,
+  "top1_self_retrieval": 1.0,
+  "top1_map": {
+    "image_01": "image_01",
+    "image_02": "image_02",
+    "image_03": "image_03",
+    "image_04": "image_04",
+    "image_05": "image_05",
+    "image_06": "image_06",
+    "image_07": "image_07",
+    "image_08": "image_08",
+    "image_09": "image_09",
+    "image_10": "image_10"
+  },
+  "norms": [
+    1.0,
+    1.0
+  ],
+  "cos_max_off_diagonal": 0.673874020576477,
+  "cos_mean_off_diagonal": 0.5721153020858765,
+  "probes": [
+    {
+      "probe": "合并头时省略 transpose",
+      "symptom": "shape 正确但数值错误",
+      "max_abs": 0.19909797608852386
+    },
+    {
+      "probe": "k.T 用于 4 维数组",
+      "symptom": "ValueError: matmul: Input operand 1 has a mismatch in its core dimension 0, with g",
+      "max_abs": null
+    },
+    {
+      "probe": "对 visual.proj 再做转置",
+      "symptom": "ValueError: matmul: Input operand 1 has a mismatch in its core dimension 0, with g",
+      "max_abs": null
+    }
+  ]
+}
