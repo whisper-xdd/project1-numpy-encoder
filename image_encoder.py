@@ -94,6 +94,7 @@ class ImageEncoder:
         self.patch_weight = weights['visual.conv1.weight'].reshape(768, 3072)
         # Derived from the checkpoint: 3072 = 3*32*32 and 50 = 1 CLS + 7*7 patches.
         self.patch_size = int(round((self.patch_weight.shape[1] / 3) ** 0.5))
+        self.num_patches = weights['visual.positional_embedding'].shape[0] - 1
         self.cls = weights['visual.class_embedding'].reshape(1, 1, 768)
         self.position = weights['visual.positional_embedding']  # [50,768]
         self.pre_norm = LayerNorm(weights['visual.ln_pre.weight'], weights['visual.ln_pre.bias'])
@@ -114,6 +115,10 @@ class ImageEncoder:
         batch, channels, height, width = images.shape
         patch = self.patch_size
         grid_h, grid_w = height // patch, width // patch
+        # Guard the fixed checkpoint: the learned positions assume exactly 49 patches.
+        if grid_h * grid_w != self.num_patches:
+            raise ValueError(f'expected a {patch}-patch grid with {self.num_patches} '
+                             f'patches, got {grid_h}x{grid_w} from {height}x{width}')
         # Step 1: split H and W into (grid, patch) pairs: [B,C,gh,p,gw,p].
         grid = images.reshape(batch, channels, grid_h, patch, grid_w, patch)
         # Step 2: order axes as (B, gh, gw, C, p, p) so rows are left->right, top->bottom.
