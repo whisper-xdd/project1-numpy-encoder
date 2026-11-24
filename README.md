@@ -35,7 +35,7 @@ project1-numpy-encoder/
 │   ├── stage_errors.csv    # 分阶段误差与耗时
 │   ├── summary.json        # 检索、范数、变异测试汇总
 │   ├── output_tokens.npz   # 10 张图的输出 token（证据产物）
-│   └── figures/            # 报告用两张图
+│   └── figures/evidence.png # 报告用双联图（误差 + 相似度）
 ├── tools/evidence.py       # 一键复现上述证据
 └── weights/                # 放置 image_encoder.npz（体积大，未纳入版本库）
 ```
@@ -79,7 +79,7 @@ python check.py --stage batch
 python run.py --output output_tokens.npz
 python run.py --images path/to/a.jpg path/to/b.png --output my_tokens.npz
 
-# 复现报告中的表格与图表
+# 复现报告中的表格与图 1
 python tools/evidence.py
 ```
 

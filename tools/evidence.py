@@ -153,48 +153,44 @@ def mutation_tests(encoder, images, reference):
     return results
 
 
-def plot_stage_errors(rows):
+def plot_evidence(rows, gram, ids):
+    """One two-panel figure: the report prints it at column width."""
     import matplotlib
     matplotlib.use('Agg')
     import matplotlib.pyplot as plt
+
+    figure, (left, right) = plt.subplots(
+        1, 2, figsize=(10.0, 4.0), dpi=200,
+        gridspec_kw={'width_ratios': [1.32, 1.0]})
 
     names = [r['stage'] for r in rows]
     maxima = [max(r['max_abs'], 1e-12) for r in rows]
     means = [max(r['mean_abs'], 1e-12) for r in rows]
     positions = np.arange(len(names))
-    figure, axis = plt.subplots(figsize=(6.4, 3.2), dpi=200)
-    axis.bar(positions - 0.2, maxima, width=0.38, label='max |error|', color='#2f6fb2')
-    axis.bar(positions + 0.2, means, width=0.38, label='mean |error|', color='#8fb8de')
-    axis.set_yscale('log')
-    axis.axhline(2e-5, color='#c0392b', linestyle='--', linewidth=1, label='output tolerance 2e-5')
-    axis.set_xticks(positions)
-    axis.set_xticklabels(names, fontsize=8)
-    axis.set_ylabel('absolute error (log scale)')
-    axis.set_title('Per-stage deviation from the FP32 reference', fontsize=10)
-    axis.legend(fontsize=7, loc='lower right')
-    axis.grid(axis='y', alpha=0.3, linewidth=0.6)
-    figure.tight_layout()
-    figure.savefig(FIGURE_DIR / 'stage_errors.png')
-    plt.close(figure)
+    left.bar(positions - 0.2, maxima, width=0.38, label='max |error|', color='#2f6fb2')
+    left.bar(positions + 0.2, means, width=0.38, label='mean |error|', color='#8fb8de')
+    left.set_yscale('log')
+    left.axhline(2e-5, color='#c0392b', linestyle='--', linewidth=1,
+                 label='output tolerance 2e-5')
+    left.set_xticks(positions)
+    left.set_xticklabels(names, fontsize=8)
+    left.set_ylabel('absolute error (log scale)', fontsize=9)
+    left.set_title('(a) per-stage deviation from the FP32 reference', fontsize=9.5)
+    left.legend(fontsize=7, loc='lower right')
+    left.grid(axis='y', alpha=0.3, linewidth=0.6)
 
+    image = right.imshow(gram, cmap='Blues', vmin=0.0, vmax=1.0)
+    right.set_xticks(range(len(ids)))
+    right.set_yticks(range(len(ids)))
+    right.set_xticklabels([str(i) for i in ids], fontsize=6.5, rotation=90)
+    right.set_yticklabels([str(i) for i in ids], fontsize=6.5)
+    right.set_title('(b) cosine similarity of output tokens', fontsize=9.5)
+    right.set_xlabel('image id', fontsize=8)
+    right.set_ylabel('image id', fontsize=8)
+    figure.colorbar(image, ax=right, fraction=0.046, pad=0.04)
 
-def plot_similarity(gram, ids):
-    import matplotlib
-    matplotlib.use('Agg')
-    import matplotlib.pyplot as plt
-
-    figure, axis = plt.subplots(figsize=(4.6, 4.0), dpi=200)
-    image = axis.imshow(gram, cmap='Blues', vmin=0.0, vmax=1.0)
-    axis.set_xticks(range(len(ids)))
-    axis.set_yticks(range(len(ids)))
-    axis.set_xticklabels([str(i) for i in ids], fontsize=7, rotation=90)
-    axis.set_yticklabels([str(i) for i in ids], fontsize=7)
-    axis.set_title('Cosine similarity of output tokens', fontsize=9)
-    axis.set_xlabel('image id', fontsize=8)
-    axis.set_ylabel('image id', fontsize=8)
-    figure.colorbar(image, fraction=0.046, pad=0.04)
-    figure.tight_layout()
-    figure.savefig(FIGURE_DIR / 'similarity.png')
+    figure.tight_layout(pad=1.2)
+    figure.savefig(FIGURE_DIR / 'evidence.png')
     plt.close(figure)
 
 
@@ -235,8 +231,7 @@ def main():
     }
     (RESULT_DIR / 'summary.json').write_text(
         json.dumps(summary, indent=2, ensure_ascii=False), encoding='utf-8')
-    plot_stage_errors(rows)
-    plot_similarity(norms_and_gram['gram'], ids)
+    plot_evidence(rows, norms_and_gram['gram'], ids)
     print('evidence written to results/')
 
 
