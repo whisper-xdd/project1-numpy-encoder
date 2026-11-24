@@ -92,6 +92,8 @@ class TransformerBlock:
 class ImageEncoder:
     def __init__(self, weights):
         self.patch_weight = weights['visual.conv1.weight'].reshape(768, 3072)
+        # Derived from the checkpoint: 3072 = 3*32*32 and 50 = 1 CLS + 7*7 patches.
+        self.patch_size = int(round((self.patch_weight.shape[1] / 3) ** 0.5))
         self.cls = weights['visual.class_embedding'].reshape(1, 1, 768)
         self.position = weights['visual.positional_embedding']  # [50,768]
         self.pre_norm = LayerNorm(weights['visual.ln_pre.weight'], weights['visual.ln_pre.bias'])
@@ -109,20 +111,29 @@ class ImageEncoder:
         """
         # TODO-01: separate patch-grid axes; reorder; flatten.
         # Input [B,3,224,224], return [B,49,3072].
-        raise NotImplementedError('TODO-01: turn each image into 49 patch rows')
+        batch, channels, height, width = images.shape
+        patch = self.patch_size
+        grid_h, grid_w = height // patch, width // patch
+        # Step 1: split H and W into (grid, patch) pairs: [B,C,gh,p,gw,p].
+        grid = images.reshape(batch, channels, grid_h, patch, grid_w, patch)
+        # Step 2: order axes as (B, gh, gw, C, p, p) so rows are left->right, top->bottom.
+        grid = grid.transpose(0, 2, 4, 1, 3, 5)
+        # Step 3: flatten each patch in C,H,W order; patch rows stay contiguous.
+        return grid.reshape(batch, grid_h * grid_w, channels * patch * patch)
 
     def embed(self, images):
         patches = self.patchify(images)  # [B,49,3072]
 
         # TODO-05a: project patches to [B,49,768]. There is no patch bias.
-        raise NotImplementedError('TODO-05a: apply the supplied patch projection')
+        patches = patches @ self.patch_weight.T
 
         # Given: one supplied CLS row per image.
         cls = np.tile(self.cls, (images.shape[0], 1, 1))
 
         # TODO-05b: prepend CLS on the token axis, then add learned positions.
         # Return [B,50,768]. self.position broadcasts over B.
-        raise NotImplementedError('TODO-05b: CLS, patch rows and positions')
+        tokens = np.concatenate([cls, patches], axis=1)
+        return tokens + self.position
 
     def encode_tokens(self, images):
         """Provided assembly of token input and the 12 blocks; [B,50,768]."""
@@ -138,6 +149,7 @@ class ImageEncoder:
         # Select CLS, apply post_norm, and project with self.projection.
         # [B,50,768] -> [B,768] -> [B,512]. visual.proj is already [in,out].
         # Name the projected array output. The final unit-vector helper is given.
-        raise NotImplementedError('TODO-06: CLS selection, post-Norm and projection')
+        cls_row = tokens[:, 0]                      # [B,768]
+        output = self.post_norm(cls_row) @ self.projection  # [B,512], no transpose
 
         return unit_vector(output)
