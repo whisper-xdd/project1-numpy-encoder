@@ -1,0 +1,4 @@
+# Verified with Python 3.13.14 on Windows 11 (CPU only).
+numpy>=1.24,<3
+Pillow>=9.2,<13
+imageio>=2.31,<3

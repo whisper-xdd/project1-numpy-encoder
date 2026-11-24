@@ -1,0 +1,10 @@
+# Course-supplied large binaries (100 MB+). Restore from the course attachment.
+weights/*.npz
+assets/reference_outputs.npz
+
+# Runtime output of run.py at the repository root
+/output_tokens.npz
+
+__pycache__/
+*.pyc
+.DS_Store
