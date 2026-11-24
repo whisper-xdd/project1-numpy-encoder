@@ -25,7 +25,11 @@ class MultiHeadAttention:
         """
         # TODO-02 contract: [B,N,D] to [B,H,N,D/H].
         # Image model: D=768, H=12, D/H=64.
-        raise NotImplementedError('TODO-02: split the feature axis into heads')
+        batch, tokens, _ = x.shape
+        # Step 1: cut the feature axis D into (H, D/H); the last axis stays contiguous.
+        grouped = x.reshape(batch, tokens, self.heads, self.head_dim)
+        # Step 2: move the head axis in front of the token axis; token order is kept.
+        return grouped.transpose(0, 2, 1, 3)
 
     def __call__(self, x, causal=False):
         # Given: stored linear weights use [out,in]. Parameters stay fixed.
@@ -36,7 +40,9 @@ class MultiHeadAttention:
 
         # TODO-03a: query/key comparisons, scaled by sqrt(head_dim).
         # q,k,v: [B,H,N,64]. scores must have [B,H,N,N].
-        raise NotImplementedError('TODO-03a: calculate scores from q and k')
+        # Exchange only the final two axes: the batch and head groups stay separate.
+        scale = np.float32(1.0 / np.sqrt(self.head_dim))
+        scores = (q @ k.transpose(0, 1, 3, 2)) * scale
 
         # Given for later text-encoder compatibility. Images use causal=False.
         if causal:
@@ -45,11 +51,13 @@ class MultiHeadAttention:
 
         # TODO-03b: mix value rows using coefficients; then join head outputs.
         # context: [B,H,N,64], merged: [B,N,D].
-        raise NotImplementedError('TODO-03b: weighted values and merged heads')
+        context = coefficients @ v
+        # Undo the split exactly: [B,H,N,D/H] -> [B,N,H,D/H] -> [B,N,D].
+        merged = context.transpose(0, 2, 1, 3).reshape(x.shape[0], x.shape[1], self.width)
 
         # TODO-03c: output projection, using out_weight and out_bias.
         # Return [B,N,D]. Remember the stored linear-weight orientation.
-        raise NotImplementedError('TODO-03c: project merged attention outputs')
+        return merged @ self.out_weight.T + self.out_bias
 
 
 class TransformerBlock:
@@ -68,7 +76,7 @@ class TransformerBlock:
         update = self.attention(self.norm1(x), causal=causal)
 
         # TODO-04a: first residual addition. Name the result residual.
-        raise NotImplementedError('TODO-04a: add the attention update to x')
+        residual = x + update
 
         # Given: the second Norm and the exact checkpoint activation helper.
         u = self.norm2(residual)
@@ -76,7 +84,9 @@ class TransformerBlock:
         # TODO-04b: MLP = GELU(u @ W1.T + b1) @ W2.T + b2.
         # hidden: [B,N,3072], mlp_update: [B,N,768] for the image tower.
         # Return residual + mlp_update. Both residual paths retain [B,N,D].
-        raise NotImplementedError('TODO-04b: MLP and the second residual')
+        hidden = self.gelu(u @ self.fc1_weight.T + self.fc1_bias)
+        mlp_update = hidden @ self.fc2_weight.T + self.fc2_bias
+        return residual + mlp_update
 
 
 class ImageEncoder:
